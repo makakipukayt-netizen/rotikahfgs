@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAT Panel — Control</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0d14;
+    --panel: #111622;
+    --panel2: #161c2b;
+    --line: #222b3d;
+    --text: #dbe4f0;
+    --muted: #6b7a90;
+    --green: #22c55e;
+    --red: #ef4444;
+    --accent: #3b82f6;
+    --mono: 'JetBrains Mono', 'Consolas', monospace;
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100vh; overflow: hidden;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: 56px 1fr;
+    grid-template-areas: "top top" "side main";
+  }
+  /* TOPBAR */
+  .topbar {
+    grid-area: top; background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px;
+  }
+  .brand {
+    font-weight: 800; letter-spacing: 2px; font-size: .95rem;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand .dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 10px var(--green);
+  }
+  .top-right { display: flex; gap: 18px; align-items: center; font-size: .85rem; color: var(--muted); }
+  .top-right b { color: var(--text); }
+
+  /* SIDEBAR */
+  .sidebar {
+    grid-area: side; background: var(--panel);
+    border-right: 1px solid var(--line);
+    padding: 16px 12px; overflow-y: auto;
+  }
+  .side-title {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin: 8px 8px 10px;
+  }
+  .client {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 10px; border-radius: 8px;
+    cursor: pointer; transition: background .15s; margin-bottom: 4px;
+  }
+  .client:hover { background: var(--panel2); }
+  .client.active { background: rgba(59,130,246,.15); border: 1px solid rgba(59,130,246,.35); }
+  .client .av {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg,#3b82f6,#8b5cf6);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .8rem; flex-shrink: 0;
+  }
+  .client .meta { line-height: 1.25; overflow: hidden; }
+  .client .meta b { font-size: .85rem; display: block; }
+  .client .meta span { font-size: .72rem; color: var(--muted); }
+  .status { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
+  .status.on { background: var(--green); }
+  .status.off { background: var(--muted); }
+
+  /* MAIN */
+  .main {
+    grid-area: main; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .tabs {
+    display: flex; gap: 4px; padding: 12px 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 10px 18px; font-size: .85rem; font-weight: 600;
+    color: var(--muted); cursor: pointer; border-radius: 8px 8px 0 0;
+    transition: .15s; border: 1px solid transparent; border-bottom: none;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    color: var(--text); background: var(--panel2);
+    border-color: var(--line);
+  }
+  .content { flex: 1; overflow-y: auto; padding: 18px; }
+
+  /* CONSOLE */
+  .console {
+    background: #06090f; border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px; height: 100%;
+    display: flex; flex-direction: column;
+  }
+  .log {
+    flex: 1; overflow-y: auto; font-family: var(--mono);
+    font-size: .82rem; line-height: 1.7; margin-bottom: 12px;
+  }
+  .log .cmd { color: var(--accent); }
+  .log .out { color: var(--text); white-space: pre-wrap; }
+  .log .err { color: var(--red); }
+  .log .sys { color: var(--muted); }
+  .input-row { display: flex; gap: 8px; }
+  .prompt {
+    font-family: var(--mono); color: var(--accent);
+    display: flex; align-items: center; padding: 0 4px;
+  }
+  .input-row input {
+    flex: 1; background: var(--panel2); border: 1px solid var(--line);
+    color: var(--text); font-family: var(--mono); font-size: .85rem;
+    padding: 12px 14px; border-radius: 8px; outline: none;
+  }
+  .input-row input:focus { border-color: var(--accent); }
+  .input-row button {
+    background: var(--accent); color: #fff; border: none;
+    font-weight: 700; font-size: .85rem; padding: 0 22px;
+    border-radius: 8px; cursor: pointer; transition: background .15s;
+  }
+  .input-row button:hover { background: #2563eb; }
+
+  /* FILES */
+  .files { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .file-box {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px;
+  }
+  .file-box h3 { font-size: .85rem; margin-bottom: 12px; color: var(--muted); }
+  .drop {
+    border: 2px dashed var(--line); border-radius: 10px;
+    padding: 32px 16px; text-align: center; color: var(--muted);
+    font-size: .82rem; cursor: pointer; transition: .15s;
+  }
+  .drop:hover { border-color: var(--accent); color: var(--text); }
+  .file-list { font-family: var(--mono); font-size: .8rem; line-height: 1.9; }
+  .file-list div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .file-list .sz { color: var(--muted); }
+
+  /* SYSINFO */
+  .info-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .info-card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 10px; padding: 16px;
+  }
+  .info-card span { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .info-card b { display: block; font-size: 1.05rem; margin-top: 6px; font-family: var(--mono); }
+
+  .hidden { display: none; }
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> RAT PANEL</div>
+  <div class="top-right">
+    <span>Клиентов онлайн: <b id="onlineCount">3</b></span>
+    <span>Порт: <b>4444</b></span>
+    <span>Uptime: <b>02:14:37</b></span>
+  </div>
+</div>
+
+<div class="sidebar">
+  <div class="side-title">Подключённые клиенты</div>
+  <div id="clientList"></div>
+</div>
+
+<div class="main">
+  <div class="tabs">
+    <div class="tab active" data-tab="console">Консоль</div>
+    <div class="tab" data-tab="files">Файлы</div>
+    <div class="tab" data-tab="info">Система</div>
+  </div>
+
+  <div class="content">
+    <!-- CONSOLE -->
+    <div id="tab-console" class="console">
+      <div class="log" id="log">
+        <div class="sys">[+] Сессия установлена</div>
+        <div class="sys">[+] Клиент: DESKTOP-7F3K2 · 192.168.1.42 · Windows 11</div>
+        <div><span class="cmd">desktop&gt; </span><span class="out">whoami</span></div>
+        <div class="out">desktop\admin</div>
+        <div><span class="cmd">desktop&gt; </span><span class="out">ipconfig</span></div>
+        <div class="out">IPv4: 192.168.1.42
+Маска: 255.255.255.0
+Шлюз: 192.168.1.1</div>
+      </div>
+      <div class="input-row">
+        <div class="prompt">desktop&gt;</div>
+        <input id="cmdInput" placeholder="введи команду…" autocomplete="off">
+        <button id="sendBtn">Отправить</button>
+      </div>
+    </div>
+
+    <!-- FILES -->
+    <div id="tab-files" class="files hidden">
+      <div class="file-box">
+        <h3>СКАЧАТЬ С КЛИЕНТА</h3>
+        <div class="drop">Перетащи или кликни<br>для выбора файла</div>
+        <div class="file-list" style="margin-top:14px">
+          <div><span>passwords.txt</span><span class="sz">2.1 KB</span></div>
+          <div><span>screenshot.png</span><span class="sz">340 KB</span></div>
+          <div><span>config.json</span><span class="sz">1.4 KB</span></div>
+        </div>
+      </div>
+      <div class="file-box">
+        <h3>ЗАГРУЗИТЬ НА КЛИЕНТА</h3>
+        <div class="drop">Перетащи или кликни<br>для загрузки</div>
+        <div class="file-list" style="margin-top:14px">
+          <div><span>payload.exe</span><span class="sz">84 KB</span></div>
+          <div><span>updater.bat</span><span class="sz">0.4 KB</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INFO -->
+    <div id="tab-info" class="hidden">
+      <div class="info-grid">
+        <div class="info-card"><span>Хост</span><b>DESKTOP-7F3K2</b></div>
+        <div class="info-card"><span>IP</span><b>192.168.1.42</b></div>
+        <div class="info-card"><span>ОС</span><b>Windows 11</b></div>
+        <div class="info-card"><span>CPU</span><b>4 ядра · 12%</b></div>
+        <div class="info-card"><span>RAM</span><b>8 GB · 3.2 занято</b></div>
+        <div class="info-card"><span>Аптайм</span><b>6 дней 4 ч</b></div>
+        <div class="info-card"><span>Пользователь</span><b>admin</b></div>
+        <div class="info-card"><span>Пинг</span><b>18 ms</b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Клиенты
+const clients = [
+  { name: 'DESKTOP-7F3K2', ip: '192.168.1.42', os: 'Windows 11', on: true },
+  { name: 'LAPTOP-Q9M1',  ip: '192.168.1.77', os: 'Windows 10', on: true },
+  { name: 'SERVER-PROD',  ip: '10.0.0.5',     os: 'Ubuntu 22.04', on: true },
+  { name: 'OLD-PC',       ip: '192.168.1.90', os: 'Windows 7', on: false },
+];
+let active = 0;
+
+const list = document.getElementById('clientList');
+function renderClients() {
+  list.innerHTML = clients.map((c, i) => `
+    <div class="client ${i === active ? 'active' : ''}" data-i="${i}">
+      <div class="av">${c.name.slice(0, 2)}</div>
+      <div class="meta"><b>${c.name}</b><span>${c.ip}</span></div>
+      <span class="status ${c.on ? 'on' : 'off'}"></span>
+    </div>`).join('');
+  document.getElementById('onlineCount').textContent = clients.filter(c => c.on).length;
+}
+renderClients();
+list.addEventListener('click', e => {
+  const el = e.target.closest('.client');
+  if (!el) return;
+  active = +el.dataset.i;
+  renderClients();
+});
+
+// Табы
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    ['console', 'files', 'info'].forEach(id => {
+      document.getElementById('tab-' + id).classList.toggle('hidden', id !== t.dataset.tab);
+    });
+  });
+});
+
+// Консоль (демо)
+const log = document.getElementById('log');
+const input = document.getElementById('cmdInput');
+const send = document.getElementById('sendBtn');
+const demo = {
+  whoami: 'desktop\\admin',
+  ls: 'Desktop  Documents  Downloads  Music  Pictures',
+  dir: 'Desktop  Documents  Downloads  Music  Pictures',
+  pwd: 'C:\\Users\\admin',
+  ipconfig: 'IPv4: 192.168.1.42\nМаска: 255.255.255.0\nШлюз: 192.168.1.1',
+  help: 'Доступно: whoami, ls, pwd, ipconfig, clear, exit',
+  clear: ''
+};
+function addLine(html) {
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function run() {
+  const cmd = input.value.trim();
+  if (!cmd) return;
+  addLine(`<span class="cmd">desktop&gt; </span><span class="out">${cmd}</span>`);
+  const key = cmd.toLowerCase();
+  if (key === 'clear') { log.innerHTML = ''; input.value = ''; return; }
+  if (key === 'exit') { addLine('<div class="sys">[x] Сессия завершена</div>'); input.value = ''; return; }
+  if (demo[key] !== undefined) {
+    if (demo[key]) addLine(`<div class="out">${demo[key]}</div>`);
+  } else {
+    addLine(`<div class="err">Команда не найдена: ${cmd}</div>`);
+  }
+  input.value = '';
+}
+send.addEventListener('click', run);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
+</script>
+</body>
+</html>
